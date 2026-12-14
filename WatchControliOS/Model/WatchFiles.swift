@@ -68,7 +68,7 @@ final class WatchSession {
         let response: Data
         do {
             response = try await rpc(Wire.request("lsdir_svc", Wire.concat([Wire.utf8(path), Data([0])])))
-        } catch WatchError.serviceMissing {
+        } catch let error as WatchError where error == .serviceMissing {
             return try await legacyList(path)
         }
         if Reply.text(response).lowercased() == "service not found" { return try await legacyList(path) }
@@ -151,7 +151,7 @@ final class WatchSession {
         try Self.expect(try await rpc(Wire.ffi("close", [handle]), 5), "关闭文件")
     }
 
-    private func size(of handle: Data) async throws -> Int {
+    private func fileSize(of handle: Data) async throws -> Int {
         try Reply.scalar(await rpc(Wire.ffi("lseek", [handle, Wire.u32(0), Wire.u32(2)]), 5))
     }
 
@@ -176,7 +176,7 @@ final class WatchSession {
         while true {
             do {
                 return try Self.checkedBlock(await rpc(Self.readCommand(handle, offset, count)), count)
-            } catch WatchError.responseTimeout {
+            } catch let error as WatchError where error == .responseTimeout {
                 attempt += 1
                 if attempt > 2 { throw WatchError.responseTimeout }
             }
@@ -193,10 +193,10 @@ final class WatchSession {
         var fast = false
         var stage: URL?
         do {
-            let size = try await self.size(of: handle)
+            let size = try await fileSize(of: handle)
             guard size >= 0 else { throw WatchError.message("文件大小不可读或超出手表协议范围") }
             let url = RecordingLibrary.temporaryURL()
-            guard FileManager.default.createFile(atPath: url.path, contents: nil, data: nil) else {
+            guard FileManager.default.createFile(atPath: url.path, contents: nil) else {
                 throw WatchError.message("无法创建临时文件")
             }
             stage = url
@@ -255,7 +255,7 @@ final class WatchSession {
                 }
             }
             // 录音可能还在增长，再读一次长度代替整文件重算校验值。
-            guard try await size(of: handle) == size else { throw WatchError.message("文件正在写入，请稍后重新下载") }
+            guard try await fileSize(of: handle) == size else { throw WatchError.message("文件正在写入，请稍后重新下载") }
             try output.close()
             try await close(handle)
             if crc.raw != original {
@@ -274,13 +274,13 @@ final class WatchSession {
         }
     }
 
-    static func validName(_ name: String) -> Bool {
+    nonisolated static func validName(_ name: String) -> Bool {
         if name.trimmingCharacters(in: .whitespaces).isEmpty || name == "." || name == ".." { return false }
         if name.contains("/") || name.contains("\\") || name.utf8.count > 240 { return false }
         return name.unicodeScalars.allSatisfy { !CharacterSet.controlCharacters.contains($0) }
     }
 
-    static func child(_ parent: String, _ name: String) throws -> String {
+    nonisolated static func child(_ parent: String, _ name: String) throws -> String {
         guard validName(name) else { throw WatchError.message("文件名无效") }
         let path = (parent.hasSuffix("/") ? parent : parent + "/") + name
         guard path.utf8.count <= 480 else { throw WatchError.message("手表路径过长") }

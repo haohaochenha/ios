@@ -54,7 +54,13 @@ final class WatchMessages {
             guard total >= 1, total <= WatchMessages.maxMessage, end >= 1, end <= total else {
                 throw WatchError.message("无效的消息长度")
             }
-            guard let whole = (channel ? audio : text).accept(piece, stamp, total, end) else {
+            let whole: Data?
+            if channel {
+                whole = audio.accept(piece, stamp, total, end)
+            } else {
+                whole = text.accept(piece, stamp, total, end)
+            }
+            guard let whole = whole else {
                 return channel ? WatchMessages.channelError : WatchMessages.messageError
             }
             let value: UBValue
@@ -72,7 +78,11 @@ final class WatchMessages {
             onMessage?(message)
             return WatchMessages.messageOK
         } catch {
-            (channel ? audio : text).reset()
+            if channel {
+                audio.reset()
+            } else {
+                text.reset()
+            }
             return channel ? WatchMessages.channelError : WatchMessages.messageError
         }
     }

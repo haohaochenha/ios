@@ -276,7 +276,7 @@ final class WatchLink: NSObject, ObservableObject {
                 guard let self = self else { return }
                 self.expire(id, WatchError.responseTimeout)
             }
-            send(1, id, Int(Wire.requestResponse), command)
+            send(1, Int(id), Int(Wire.requestResponse), command)
         }
     }
 
@@ -292,7 +292,7 @@ final class WatchLink: NSObject, ObservableObject {
                 guard let self = self else { return }
                 self.expire(id, WatchError.responseTimeout)
             }
-            send(1, id, Int(Wire.requestResponse), command)
+            send(1, Int(id), Int(Wire.requestResponse), command)
         }
     }
 
@@ -402,7 +402,7 @@ final class WatchLink: NSObject, ObservableObject {
         if writeWithoutResponse {
             while let bytes = writeQueue.first, device.canSendWriteWithoutResponse {
                 writeQueue.removeFirst()
-                device.write(bytes, for: characteristic, type: .withoutResponse)
+                device.writeValue(bytes, for: characteristic, type: .withoutResponse)
             }
             if !writeQueue.isEmpty {
                 writeWatchdog = schedule(5) { [weak self] in
@@ -413,7 +413,7 @@ final class WatchLink: NSObject, ObservableObject {
         } else if let bytes = writeQueue.first {
             writeQueue.removeFirst()
             writing = true
-            device.write(bytes, for: characteristic, type: .withResponse)
+            device.writeValue(bytes, for: characteristic, type: .withResponse)
             writeWatchdog = schedule(5) { [weak self] in
                 guard let self = self else { return }
                 self.fail("蓝牙发送超时", retry: true)
@@ -447,7 +447,7 @@ final class WatchLink: NSObject, ObservableObject {
             clearTimeout(id)
             slot.finish(.failure(WatchError.message(cause)))
         }
-        reads = []
+        reads = [:]
         if let old = old, manager != nil {
             manager?.cancelPeripheralConnection(old)
         }
@@ -553,9 +553,9 @@ extension WatchLink: CBCentralManagerDelegate, CBPeripheralDelegate {
     nonisolated func centralManager(_ central: CBCentralManager, didDiscover peripheral: CBPeripheral,
                                     advertisementData: [String: Any], rssi RSSI: NSNumber) {
         let identifier = peripheral.identifier
-        let advertised = advertisementData[CBAdvDataLocalName] as? String
+        let advertised = advertisementData[CBAdvertisementDataLocalNameKey] as? String
         let cached = peripheral.name
-        let services = advertisementData[CBAdvDataServiceUUIDs] as? [CBUUID] ?? []
+        let services = advertisementData[CBAdvertisementDataServiceUUIDsKey] as? [CBUUID] ?? []
         let hasService = services.contains(WatchLink.service)
         let signal = RSSI.intValue
         Task { @MainActor [weak self] in

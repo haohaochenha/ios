@@ -224,7 +224,7 @@ final class ProtocolTests: XCTestCase {
         XCTAssertFalse(groups[2].dated)
     }
 
-    func testWavDurationAndSizes() async throws {
+    func testWavDurationAndSizes() throws {
         func chunk(_ id: String, _ size: UInt32) -> [UInt8] {
             bytes(id) + [UInt8(size & 0xff), UInt8((size >> 8) & 0xff), UInt8((size >> 16) & 0xff), UInt8((size >> 24) & 0xff)]
         }
@@ -236,7 +236,7 @@ final class ProtocolTests: XCTestCase {
         XCTAssertEqual(RecordingLibrary.size(2048), "2 KB")
         XCTAssertTrue(WatchSession.validName("a.wav"))
         XCTAssertFalse(WatchSession.validName("../x"))
-        let path = try await WatchSession.child("/sdcard/records", "a.wav")
+        let path = try WatchSession.child("/sdcard/records", "a.wav")
         XCTAssertEqual(path, "/sdcard/records/a.wav")
     }
 }

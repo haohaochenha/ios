@@ -88,7 +88,6 @@ final class WatchController: NSObject, ObservableObject {
             guard let self = self else { return }
             self.receive(raw)
         }
-        link.onAudio = { _ in false }
         link.$state
             .receive(on: RunLoop.main)
             .sink { [weak self] state in self?.linkChanged(state) }
@@ -229,7 +228,7 @@ final class WatchController: NSObject, ObservableObject {
         if let info = try? Reply.jsonValue(await link.call(Commands.deviceInfo())) as? [String: Any] {
             for key in info.keys.sorted() { lines.append("\(key)　\(info[key] ?? "")") }
         }
-        if let reply = try? await send(app: Commands.launcher, cmd: Commands.device, key: "info", replyKey: "info"), let reply = reply {
+        if let reply = try? await send(app: Commands.launcher, cmd: Commands.device, key: "info", replyKey: "info") {
             let limit = reply["limit"]
             lines.append("")
             lines.append("固件　\(reply["firmware"]?.display ?? "—")")
@@ -269,7 +268,7 @@ final class WatchController: NSObject, ObservableObject {
     }
 
     func applyDial(_ dial: DialItem) async throws {
-        let code = Reply.ffiStatus(await link.call(Commands.useDial(dial.id)))
+        let code = Reply.ffiStatus(try await link.call(Commands.useDial(dial.id)))
         guard code == 0 else { throw WatchError.message("切换未成功，返回码 \(code)") }
         show("手表已确认切换", error: false)
         try await loadDials()
