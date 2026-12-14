@@ -184,7 +184,7 @@ final class WatchSession {
     }
 
     /// 下载一个手表文件到临时目录，返回本地地址。读取完成后才校验整文件的 CRC32。
-    func download(_ path: String, progress: (@escaping @MainActor (inout Progress) -> Void)? = nil) async throws -> URL {
+    func download(_ path: String, progress: (@MainActor (inout Progress) -> Void)? = nil) async throws -> URL {
         guard try await kind(path) == 2 else { throw WatchError.message("手表已找不到这个文件") }
         guard let original = try await remoteCrc(path) else { throw WatchError.message("手表已找不到这个文件") }
         let block = try await blockSize()

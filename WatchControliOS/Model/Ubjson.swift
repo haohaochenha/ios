@@ -16,6 +16,21 @@ indirect enum UBValue: Equatable {
         return []
     }
 
+    static func == (left: UBValue, right: UBValue) -> Bool {
+        switch (left, right) {
+        case (.null, .null): return true
+        case let (.bool(a), .bool(b)): return a == b
+        case let (.int(a), .int(b)): return a == b
+        case let (.double(a), .double(b)): return a == b
+        case let (.string(a), .string(b)): return a == b
+        case let (.bytes(a), .bytes(b)): return a == b
+        case let (.array(a), .array(b)): return a == b
+        case let (.object(a), .object(b)):
+            return a.count == b.count && zip(a, b).allSatisfy { $0.0 == $1.0 && $0.1 == $1.1 }
+        default: return false
+        }
+    }
+
     subscript(key: String) -> UBValue? {
         for (name, value) in pairs where name == key { return value }
         return nil

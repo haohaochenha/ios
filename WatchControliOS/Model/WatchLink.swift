@@ -91,7 +91,10 @@ final class WatchLink: NSObject, ObservableObject {
         self.store = store
         name = store.name
         super.init()
-        messages.onMessage = { [weak self] raw in self?.onMessage?(raw) }
+        messages.onMessage = { [weak self] raw in
+            guard let self = self else { return }
+            self.onMessage?(raw)
+        }
     }
 
     // MARK: 生命周期

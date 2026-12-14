@@ -52,7 +52,7 @@ private final class PendingMessage {
 
 /// 连接手表后各项功能的入口，对应安卓版 WatchPanel、PhilipsLink 和 MainActivity 中的录音部分。
 @MainActor
-final class WatchController: ObservableObject {
+final class WatchController: NSObject, ObservableObject {
     let link: WatchLink
     let library: RecordingLibrary
 
@@ -80,9 +80,14 @@ final class WatchController: ObservableObject {
     private var cancellables = Set<AnyCancellable>()
 
     init(store: WatchStore = WatchStore(), library: RecordingLibrary = .shared) {
-        link = WatchLink(store: store)
+        let link = WatchLink(store: store)
+        self.link = link
         self.library = library
-        link.onMessage = { [weak self] raw in self?.receive(raw) }
+        super.init()
+        link.onMessage = { [weak self] raw in
+            guard let self = self else { return }
+            self.receive(raw)
+        }
         link.onAudio = { _ in false }
         link.$state
             .receive(on: RunLoop.main)

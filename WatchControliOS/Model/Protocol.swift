@@ -249,7 +249,7 @@ enum Reply {
 }
 
 /// 标准 CRC32（IEEE 802.3）。手表返回的是异或前的中间值，所以这里不取反。
-enum CRC32 {
+struct CRC32 {
     private static let table: [UInt32] = (0..<256).map { index -> UInt32 in
         var value = UInt32(index)
         for _ in 0..<8 { value = (value >> 1) ^ ((value & 1) == 1 ? 0xedb88320 : 0) }
@@ -257,6 +257,8 @@ enum CRC32 {
     }
 
     private var value: UInt32 = 0xffffffff
+
+    init() {}
 
     mutating func update(_ data: Data) {
         for byte in data { value = (value >> 8) ^ CRC32.table[Int((value ^ UInt32(byte)) & 0xff)] }
