@@ -1,117 +1,54 @@
-<<<<<<< HEAD
+# 腕上控制 iOS（WatchControliOS）
 
-# iOS Demo App
+飞利浦会议手表（D10，Fw# 协议）的 iOS 蓝牙控制应用，功能移植自安卓版 [WatchControl](../WatchControl)（vssBLE 腕上控制 2.9）。使用原生 SwiftUI 和 CoreBluetooth，不依赖第三方库。
 
-一个用于演示 Windows + VS Code + GitHub Actions 自动编译 iOS 应用的示例项目。
+## 当前版本包含
 
-## 流程概览
+- 设备：扫描、连接、协议握手、心跳、断线后退避重连（2/5/10/20/40 秒）、记住手表。
+- 控制：电量、设备信息与数量上限、同步手机时间、查找手表、表盘列表与切换、手表应用列表、存储卡容量。
+- 录音：按日期浏览手表上的 `/sdcard/records`，同步单段或全部到手机，播放 WAV，删除手表或本机上的录音。
+- 本机录音库位于应用的「文稿/Recordings」目录，离线可用。
 
-```
-Windows
-  ↓
-VS Code + AI 写 Swift 代码
-  ↓
-GitHub
-  ↓
-GitHub Actions 自动编译
-  ↓
-下载 IPA
-  ↓
-TrollStore 安装
-```
+尚未移植：按日期合并录音、实时麦克风、AI 转写与翻译、通知转发、遥控拍照、手表 HTTP 代理、联系人、提醒与偏好设置、表盘和应用的安装卸载。
 
-## 项目结构
+## 平台差异
 
-```
-ios-demo/
-├── ios-demo.xcodeproj/          # Xcode 项目文件
-│   └── project.pbxproj          # 项目配置
-├── ios-demo/                    # 源代码目录
-│   ├── AppDelegate.swift        # 应用入口
-│   ├── ViewController.swift     # 主页面（欢迎页面）
-│   ├── main.swift               # 程序入口
-│   ├── Info.plist               # 应用配置
-│   └── Assets.xcassets/         # 资源文件
-└── .github/
-    └── workflows/
-        └── build-ios.yml        # GitHub Actions 编译配置
+- iOS 没有安卓的前台常驻服务。应用在前台时保持连接，退到后台会断开，回到前台后自动重连。
+- Opus 原件可以同步保留，但本版不能直接播放；同名的 WAV 可以播放。
+- 首次打开会请求蓝牙权限，拒绝后需要在系统设置中开启。
+
+## 构建
+
+工程结构与 LifeReminder 相同，由 GitHub Actions 在 macOS 上构建。
+
+1. 推送到仓库的 `main` 分支（或手动触发工作流）。
+2. 工作流先在 iOS 模拟器上运行协议单元测试，再用 Release 配置编译，产出未签名的 `WatchControliOS.ipa`，发布到 Releases。
+3. 用 TrollStore 安装。
+
+本地脚本（令牌放在 `tools/.gh_token`，不要提交）：
+
+```powershell
+python tools/publish.py <owner/repo> "提交说明"
+python tools/poll.py <owner/repo>
 ```
 
-## 使用步骤
+这台 Windows 机器没有 Xcode，代码只能通过上述工作流验证。
 
-### 1. 准备工作
+## 代码结构
 
-- 安装 [VS Code](https://code.visualstudio.com/)
-- 安装 [Git](https://git-scm.com/)
-- 注册 [GitHub](https://github.com/) 账号
-- iOS 设备已安装 [TrollStore](https://github.com/opa334/TrollStore)
+| 文件 | 对应安卓版 | 内容 |
+| --- | --- | --- |
+| `Model/Protocol.swift` | `Protocol.java`、`WatchFiles`/`WatchCommands` 的解析函数 | MCF 帧、CRC16、分片解码、参数编码、返回值解析、CRC32 |
+| `Model/Ubjson.swift` | `Ubjson.java` | UBJSON 编解码 |
+| `Model/Messages.swift` | `WatchMessages.java` | 手表消息分片重组与状态码 |
+| `Model/Commands.swift` | `WatchCommands.java` | 发给手表的调用与消息包 |
+| `Model/WatchLink.swift` | `BleWatch.java`、`MobileProxy.java` | CoreBluetooth 连接、握手、心跳、重连、读写队列、手机侧服务 |
+| `Model/WatchFiles.swift` | `WatchFiles.java` | 目录、删除、分块下载与校验 |
+| `Model/Recordings.swift` | `RecordingMerger.java` 的分组部分、`PhoneRecordings.java` | 录音分组、本机录音库、WAV 时长 |
+| `Model/WatchController.swift` | `WatchPanel.java`、`PhilipsLink.java` | 功能入口、消息通道、播放 |
+| `WatchControliOSTests/ProtocolTests.swift` | `WatchMessagesTest.java`、`PhilipsWireTest.java` | 协议向量与解析用例 |
 
-### 2. 创建 GitHub 仓库
+## 验证范围
 
-1. 在 GitHub 上创建一个新的仓库
-2. 复制仓库地址
-
-### 3. 本地操作
-
-```bash
-# 初始化 git 仓库
-git init
-
-# 添加远程仓库
-git remote add origin <你的仓库地址>
-
-# 添加所有文件
-git add .
-
-# 提交
-git commit -m "Initial commit"
-
-# 推送到 GitHub
-git push -u origin main
-```
-
-### 4. 触发自动编译
-
-推送代码后，GitHub Actions 会自动开始编译：
-
-1. 打开 GitHub 仓库页面
-2. 点击上方的 `Actions` 标签
-3. 等待编译完成（约 5-10 分钟）
-4. 编译成功后，在 `Artifacts` 中下载 `ios-demo-ipa`
-
-### 5. 安装到设备
-
-1. 解压下载的 `ios-demo-ipa.zip`
-2. 在 iOS 设备上打开 TrollStore
-3. 点击 `Install IPA`，选择下载的 `.ipa` 文件
-4. 等待安装完成即可打开应用
-
-## 应用功能
-
-- 显示应用标题和描述
-- 显示编译时间
-- 点击按钮计数功能
-- 弹窗提示
-
-## 注意事项
-
-- 本项目使用 `CODE_SIGNING_ALLOWED=NO` 跳过代码签名，仅适用于 TrollStore 安装
-- GitHub Actions 使用 `macos-latest` 虚拟机，包含最新版 Xcode
-- IPA 文件保留 7 天，过期后需重新编译
-- 首次编译可能较慢，请耐心等待
-
-## 自定义修改
-
-你可以修改以下文件来定制应用：
-
-- `ViewController.swift` - 修改页面 UI 和逻辑
-- `Info.plist` - 修改应用配置（名称、版本等）
-- `project.pbxproj` - 修改项目构建配置
-  \=======
-
-# ios
-
-一个新的ios应用
-
-> > > > > > > 944c99375340f9252aa82fd84106e276ab28da97
-
+- 单元测试覆盖帧编码、CRC、分片重组、UBJSON、消息分片和返回值解析，向量来自协议文档和安卓版测试。
+- 蓝牙连接、手表读写和录音同步还没有在真机上验证。

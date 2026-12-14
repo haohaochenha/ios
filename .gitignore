@@ -1,7 +1,15 @@
-*.xcuserdata
-*.xcworkspace
-DerivedData
-build
+# Build output
+build/
+DerivedData/
 *.ipa
-Payload
-.xcode
+*.xcuserstate
+xcuserdata/
+.DS_Store
+
+# Local credentials and tooling
+.gh_token
+tools/.gh_token
+__pycache__/
+
+# Workspace notes
+.workbuddy/
