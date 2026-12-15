@@ -139,13 +139,13 @@ final class ProtocolTests: XCTestCase {
         var opus = Data(count: 4000)
         for index in 0..<opus.count { opus[index] = UInt8(index) }
         let packet = UBJSON.encode(.object([("channel", .int(1)), ("buffer", .bytes(opus))]))
-        XCTAssertEqual(messages.receive(part("dataChannel", 42, packet.count, 91, packet.prefix(91)), true, 3), 204)
+        XCTAssertEqual(messages.receive(part("dataChannel", 42, packet.count, 91, packet.prefix(91)), binary: true, connection: 3), 204)
         XCTAssertNil(audio)
         let json = "{\"cmd\":\"ht.record\",\"key\":\"state1\",\"state\":1}"
         let state = UBJSON.encode(.string(json))
-        XCTAssertEqual(messages.receive(part("message", 56, state.count, state.count, state), true, 3), 205)
+        XCTAssertEqual(messages.receive(part("message", 56, state.count, state.count, state), binary: true, connection: 3), 205)
         XCTAssertEqual(received, json)
-        XCTAssertEqual(messages.receive(part("dataChannel", 42, packet.count, packet.count, packet.subdata(in: 91..<packet.count)), true, 3), 209)
+        XCTAssertEqual(messages.receive(part("dataChannel", 42, packet.count, packet.count, packet.subdata(in: 91..<packet.count)), binary: true, connection: 3), 209)
         XCTAssertEqual(audio, opus)
     }
 
@@ -157,9 +157,9 @@ final class ProtocolTests: XCTestCase {
             Data([0x5b, 0x24, 0x55, 0x23, 0x6c, 0x7f, 0xff, 0xff, 0xff]),
         ]
         for packet in bad {
-            XCTAssertEqual(messages.receive(part("dataChannel", 4, packet.count, packet.count, packet), true, 1), 208)
+            XCTAssertEqual(messages.receive(part("dataChannel", 4, packet.count, packet.count, packet), binary: true, connection: 1), 208)
         }
-        XCTAssertEqual(messages.receive(part("message", 1, Int.max, 2, Data([1, 2])), true, 1), 204)
+        XCTAssertEqual(messages.receive(part("message", 1, Int.max, 2, Data([1, 2])), binary: true, connection: 1), 204)
         // 文本形式的 msg_send 也要能识别出来。
         XCTAssertEqual(messages.receive(Wire.utf8("{\"cmd\":\"ht.device\",\"key\":\"battery\",\"level\":80}"), binary: false, connection: 1), 205)
     }
@@ -229,7 +229,12 @@ final class ProtocolTests: XCTestCase {
             bytes(id) + [UInt8(size & 0xff), UInt8((size >> 8) & 0xff), UInt8((size >> 16) & 0xff), UInt8((size >> 24) & 0xff)]
         }
         let fmt: [UInt8] = [1, 0, 1, 0, 0x80, 0x3e, 0, 0, 0x00, 0x7d, 0, 0, 2, 0, 16, 0]
-        let header = bytes("RIFF") + [0x10, 0x27, 0, 0] + bytes("WAVE") + chunk("fmt ", 16) + fmt + chunk("data", 64000)
+        var header: [UInt8] = bytes("RIFF")
+        header += [0x10, 0x27, 0, 0] as [UInt8]
+        header += bytes("WAVE")
+        header += chunk("fmt ", 16)
+        header += fmt
+        header += chunk("data", 64000)
         XCTAssertEqual(RecordingLibrary.duration(fromHeader: Data(header)), 2.0)
         XCTAssertNil(RecordingLibrary.duration(fromHeader: Data(bytes("RIFF"))))
         XCTAssertEqual(RecordingLibrary.clock(65), "01:05")
