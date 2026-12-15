@@ -28,7 +28,7 @@ final class ProtocolTests: XCTestCase {
 
     func testFrameCarriesBytesLargerThanOnePacket() throws {
         let body = Wire.ffi("_ping", [Wire.u8(1), Wire.u8(0xff)])
-        XCTAssertEqual([UInt8](body), bytes("ffi") + [0x00, 0x01, 0x81, 0x05, 0x00] + bytes("_ping") + [0x00, 0x01, 0x01, 0x01, 0xff])
+        XCTAssertEqual([UInt8](body), bytes("ffi") + [0x00, 0x01, 0x81, 0x05, 0x00] + bytes("_ping") + [0x01, 0x01, 0x01, 0xff])
         let frame = Wire.frame(sequence: 258, destination: 1, id: 9, info: 0x10, body: body)
         XCTAssertEqual(frame[3], 2)
         var decoder = Wire.Decoder()
@@ -137,7 +137,7 @@ final class ProtocolTests: XCTestCase {
         XCTAssertNil(audio)
 
         var opus = Data(count: 4000)
-        for index in 0..<opus.count { opus[index] = UInt8(index) }
+        for index in 0..<opus.count { opus[index] = UInt8(index & 0xff) }
         let packet = UBJSON.encode(.object([("channel", .int(1)), ("buffer", .bytes(opus))]))
         XCTAssertEqual(messages.receive(part("dataChannel", 42, packet.count, 91, packet.prefix(91)), binary: true, connection: 3), 204)
         XCTAssertNil(audio)
@@ -192,7 +192,8 @@ final class ProtocolTests: XCTestCase {
         let json = "[{\"id\":\"a\",\"name\":\"A\"}]"
         let wrapped = Data([UInt8(ascii: "S"), UInt8(ascii: "U"), UInt8(json.count)]) + Data(bytes(json))
         let value = try Reply.jsonValue(wrapped)
-        XCTAssertEqual((value as? [[String: Any]])?.first?["id"] as? String, "A")
+        XCTAssertEqual((value as? [[String: Any]])?.first?["id"] as? String, "a")
+        XCTAssertEqual((value as? [[String: Any]])?.first?["name"] as? String, "A")
         XCTAssertEqual(Reply.ffiStatus(try Data()), -1)
         XCTAssertThrowsError(try Reply.jsonValue(Data(bytes("not json"))))
     }

@@ -268,8 +268,7 @@ enum UBJSON {
             case UInt8(ascii: "S"): return .string(try readString())
             case UInt8(ascii: "i"): return .int(Int(Int8(bitPattern: try next())))
             case UInt8(ascii: "U"): return .int(Int(try next()))
-            case UInt8(ascii: "I"):
-                return .int(Int(Int16(bitPattern: UInt16(try (next() << 8 | next())))))
+            case UInt8(ascii: "I"): return .int(Int(Int16(bitPattern: try readU16())))
             case UInt8(ascii: "l"): return .int(Int(Int32(bitPattern: UInt32(try readRaw(width: 4)))))
             case UInt8(ascii: "L"): return .int(Int(Int64(bitPattern: try readRaw(width: 8))))
             case UInt8(ascii: "d"): return .double(Double(Float(bitPattern: UInt32(try readRaw(width: 4)))))
@@ -322,8 +321,7 @@ enum UBJSON {
             switch type {
             case UInt8(ascii: "U"): return .int(Int(try next()))
             case UInt8(ascii: "i"): return .int(Int(Int8(bitPattern: try next())))
-            case UInt8(ascii: "I"):
-                return .int(Int(Int16(bitPattern: UInt16(try (next() << 8 | next())))))
+            case UInt8(ascii: "I"): return .int(Int(Int16(bitPattern: try readU16())))
             case UInt8(ascii: "l"): return .int(Int(Int32(bitPattern: UInt32(try readRaw(width: 4)))))
             case UInt8(ascii: "L"): return .int(Int(Int64(bitPattern: try readRaw(width: 8))))
             case UInt8(ascii: "C"): return .int(Int(try next()))
@@ -350,7 +348,7 @@ enum UBJSON {
             switch marker {
             case UInt8(ascii: "U"): return Int(try next())
             case UInt8(ascii: "i"): return Int(Int8(bitPattern: try next()))
-            case UInt8(ascii: "I"): return Int(Int16(bitPattern: UInt16(try (next() << 8 | next()))))
+            case UInt8(ascii: "I"): return Int(Int16(bitPattern: try readU16()))
             case UInt8(ascii: "l"): return Int(Int32(bitPattern: UInt32(try readRaw(width: 4))))
             case UInt8(ascii: "L"):
                 let value = Int64(bitPattern: try readRaw(width: 8))
@@ -358,6 +356,13 @@ enum UBJSON {
                 return narrow
             default: throw Failure.malformed("UBJSON 长度标记无效")
             }
+        }
+
+        /// 大端两字节整数。不能写成 next() << 8 | next()，UInt8 左移 8 位会溢出归零。
+        private mutating func readU16() throws -> UInt16 {
+            let high = UInt16(try next())
+            let low = UInt16(try next())
+            return (high << 8) | low
         }
 
         private mutating func readRaw(width: Int) throws -> UInt64 {

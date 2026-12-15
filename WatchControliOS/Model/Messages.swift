@@ -61,7 +61,8 @@ final class WatchMessages {
                 whole = text.accept(piece, stamp, total, end)
             }
             guard let whole = whole else {
-                return channel ? WatchMessages.channelError : WatchMessages.messageError
+                // 安卓版：分片还没拼完时一律回 MESSAGE_ERROR。
+                return WatchMessages.messageError
             }
             let value: UBValue
             if binary {

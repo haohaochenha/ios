@@ -29,17 +29,17 @@ enum RecordingGrouping {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.timeZone = .current
         formatter.dateFormat = "yyyyMMddHHmmss"
-        var digits = ""
+        var digits: [Character] = []
         for character in name {
             if character.isASCII, character.isNumber {
                 digits.append(character)
-                if digits.count == 12 { break }
+                if digits.count == 14 { break }
             } else {
-                digits = ""
+                digits.removeAll()
             }
         }
-        guard digits.count == 12 else { return nil }
-        return formatter.date(from: digits)
+        guard digits.count == 14 else { return nil }
+        return formatter.date(from: String(digits))
     }
 
     static func clips(from entries: [WatchEntry]) -> [WatchClip] {
