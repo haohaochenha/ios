@@ -10,7 +10,8 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    # macos-15 是 arm64 机器池，容量紧张时排队会被取消；Intel 池通常更容易排到
+    runs-on: macos-15-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
